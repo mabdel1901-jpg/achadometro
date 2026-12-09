@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0c">
+<title>Achadômetro · achados dos vídeos</title>
+<meta name="description" content="Os produtos dos vídeos do Achadômetro, um por tela. Toque no número que apareceu no vídeo.">
+<link rel="icon" href="logo.jpg">
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root {
+  --ink: #0b0b0c;
+  --white: #ffffff;
+  --soft: rgba(255,255,255,.78);
+  --lime: #d6ff3c;
+  --lime-ink: #141a00;
+  --rail-bg: rgba(11,11,12,.42);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--ink); color: var(--white); }
+body { font: 500 16px/1.35 "Figtree", system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; }
+::selection { background: var(--lime); color: var(--lime-ink); }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; border-radius: 10px; }
+
+.feed { height: 100svh; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; }
+.feed::-webkit-scrollbar { display: none; }
+
+.item { position: relative; height: 100svh; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden; background: #1a1a1c; }
+.item > .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  filter: blur(32px) brightness(.5) saturate(1.15); transform: scale(1.3); }
+.item > .foto { position: absolute; left: 0; top: calc(60px + env(safe-area-inset-top)); width: 100%; aspect-ratio: 1 / 1; height: auto;
+  object-fit: cover; box-shadow: 0 18px 40px rgba(0,0,0,.35); }
+.item::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to top, rgba(0,0,0,.82) 0%, rgba(0,0,0,.5) 34%, rgba(0,0,0,0) 52%); }
+@media (min-aspect-ratio: 3/5) { .item > .foto { width: auto; height: 52svh; left: 50%; transform: translateX(-50%); border-radius: 18px; } }
+
+.copy { position: absolute; z-index: 2; left: 16px; right: 76px; bottom: calc(18px + env(safe-area-inset-bottom)); }
+.num { font: 800 clamp(64px, 20vw, 92px)/.82 "Bricolage Grotesque", sans-serif; letter-spacing: -0.04em; margin: 0 0 10px; }
+.num small { font-size: 26px; letter-spacing: 0; font-weight: 700; margin-right: 4px; vertical-align: .9em; }
+h2 { font: 600 19px/1.25 "Figtree", sans-serif; margin: 0 0 8px; text-wrap: balance; }
+.preco { display: flex; align-items: baseline; gap: 10px; margin: 0 0 6px; }
+.preco b { font: 800 30px/1 "Figtree", sans-serif; font-variant-numeric: tabular-nums; }
+.preco s { color: var(--soft); font-size: 15px; }
+.preco small { color: var(--soft); font-size: 14px; font-weight: 600; }
+.meta { display: flex; align-items: center; gap: 6px; color: var(--soft); font-size: 14px; margin: 0 0 14px; }
+.meta svg { width: 14px; height: 14px; fill: var(--lime); }
+.btn { display: flex; align-items: center; justify-content: center; gap: 10px; height: 56px; border-radius: 16px;
+  background: var(--lime); color: var(--lime-ink); font: 800 18px/1 "Figtree", sans-serif; text-decoration: none;
+  box-shadow: 0 10px 28px rgba(0,0,0,.35); transition: transform .18s cubic-bezier(.2,.9,.3,1); }
+.btn:active { transform: scale(.97); }
+.btn svg { width: 20px; height: 20px; }
+.aviso { margin: 8px 0 0; color: var(--soft); font-size: 12px; }
+
+.side { position: absolute; z-index: 2; right: 10px; bottom: calc(96px + env(safe-area-inset-bottom)); display: grid; gap: 16px; justify-items: center; }
+.side button { all: unset; cursor: pointer; display: grid; justify-items: center; gap: 4px; color: var(--white); font-size: 12px; font-weight: 600; }
+.side .ic { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--rail-bg); }
+.side svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.side button:focus-visible .ic { outline: 3px solid var(--lime); outline-offset: 3px; }
+@media (min-width: 700px) {
+  .copy { left: calc(50% - 240px); right: calc(50% - 160px); }
+  .side { right: calc(50% - 240px); }
+}
+
+.top { position: fixed; z-index: 5; top: 0; left: 0; right: 0; padding: calc(12px + env(safe-area-inset-top)) 12px 0 16px;
+  display: flex; align-items: center; gap: 12px; pointer-events: none; }
+.marca { font: 800 20px/1 "Bricolage Grotesque", sans-serif; letter-spacing: -0.02em; pointer-events: auto; text-decoration: none; white-space: nowrap; }
+.rail { pointer-events: auto; margin-left: auto; display: flex; gap: 6px; padding: 4px; border-radius: 999px; background: var(--rail-bg);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); max-width: 62vw; overflow-x: auto; scrollbar-width: none; }
+.rail::-webkit-scrollbar { display: none; }
+.rail a { flex: none; min-width: 44px; height: 44px; padding: 0 8px; display: grid; place-items: center; border-radius: 999px;
+  font: 800 16px/1 "Figtree", sans-serif; text-decoration: none; color: var(--white); font-variant-numeric: tabular-nums; transition: background .2s, color .2s; }
+.rail a[aria-current="true"] { background: var(--lime); color: var(--lime-ink); }
+
+.fim { height: 100svh; scroll-snap-align: start; display: grid; place-content: center; text-align: center; padding: 24px; gap: 14px; }
+.fim p { margin: 0; color: var(--soft); max-width: 30ch; }
+.fim strong { font: 800 34px/1 "Bricolage Grotesque", sans-serif; letter-spacing: -0.02em; color: var(--white); }
+.fim a { justify-self: center; color: var(--lime); font-weight: 700; text-underline-offset: 4px; }
+
+.toast { position: fixed; z-index: 9; left: 50%; bottom: 28px; transform: translate(-50%, 20px); opacity: 0; transition: .25s;
+  background: var(--white); color: var(--ink); padding: 10px 16px; border-radius: 12px; font-weight: 700; font-size: 14px; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="marca" href="#topo" aria-label="Achadômetro, voltar ao primeiro achado">achadômetro</a>
+  <nav class="rail" aria-label="Número do achado"><a href="#4" data-n="4" aria-label="Achado 4">4</a><a href="#3" data-n="3" aria-label="Achado 3">3</a><a href="#2" data-n="2" aria-label="Achado 2">2</a><a href="#1" data-n="1" aria-label="Achado 1">1</a></nav>
+</header>
+<main class="feed" id="feed">
+
+  <article class="item" id="achado-4" data-n="4" aria-label="Achado número 4">
+    <img class="bg" src="https://down-br.img.susercontent.com/file/br-11134207-81z1k-mfe9l7k1faiv00" alt="" aria-hidden="true" loading="eager">
+    <img class="foto" src="https://down-br.img.susercontent.com/file/br-11134207-81z1k-mfe9l7k1faiv00" alt="Pijama baby doll de suede, macio e soltinho" loading="eager">
+    <div class="copy">
+      <p class="num"><small>nº</small>4</p>
+      <h2>Pijama baby doll de suede, macio e soltinho</h2>
+      <p class="preco"><small>a partir de</small> <b>R$ 37,00</b><s>R$ 49,99</s></p>
+      <p class="meta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg><span>4,9</span><span>· 5 mil+ vendidos</span></p>
+      <a class="btn" href="https://s.shopee.com.br/7pvRJ3ZB82" rel="sponsored noopener" target="_blank">Ver na Shopee <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+      <p class="aviso">link de afiliado · preço pode mudar · #publi</p>
+    </div>
+    <div class="side">
+      <button type="button" data-acao="compartilhar" data-n="4"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg></span>Enviar</button>
+      <button type="button" data-acao="proximo"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>Próximo</button>
+    </div>
+  </article>
+  <article class="item" id="achado-3" data-n="3" aria-label="Achado número 3">
+    <img class="bg" src="https://down-br.img.susercontent.com/file/br-11134207-81z1k-me0l80awlr0j7d" alt="" aria-hidden="true" loading="lazy">
+    <img class="foto" src="https://down-br.img.susercontent.com/file/br-11134207-81z1k-me0l80awlr0j7d" alt="Biquíni canelado com bojo fixo e fio duplo ajustável" loading="lazy">
+    <div class="copy">
+      <p class="num"><small>nº</small>3</p>
+      <h2>Biquíni canelado com bojo fixo e fio duplo ajustável</h2>
+      <p class="preco"><b>R$ 29,19</b><s>R$ 47,99</s></p>
+      <p class="meta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg><span>4,8</span><span>· 9 mil+ vendidos</span></p>
+      <a class="btn" href="https://s.shopee.com.br/W8qZWgNWA" rel="sponsored noopener" target="_blank">Ver na Shopee <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+      <p class="aviso">link de afiliado · preço pode mudar · #publi</p>
+    </div>
+    <div class="side">
+      <button type="button" data-acao="compartilhar" data-n="3"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg></span>Enviar</button>
+      <button type="button" data-acao="proximo"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>Próximo</button>
+    </div>
+  </article>
+  <article class="item" id="achado-2" data-n="2" aria-label="Achado número 2">
+    <img class="bg" src="https://down-br.img.susercontent.com/file/br-11134207-7r98o-m9es156qpnw924" alt="" aria-hidden="true" loading="lazy">
+    <img class="foto" src="https://down-br.img.susercontent.com/file/br-11134207-7r98o-m9es156qpnw924" alt="Top sutiã sem costura com bojo removível" loading="lazy">
+    <div class="copy">
+      <p class="num"><small>nº</small>2</p>
+      <h2>Top sutiã sem costura com bojo removível</h2>
+      <p class="preco"><b>R$ 23,67</b><s>R$ 47,34</s></p>
+      <p class="meta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg><span>4,6</span></p>
+      <a class="btn" href="https://s.shopee.com.br/W8qZVtV4B" rel="sponsored noopener" target="_blank">Ver na Shopee <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+      <p class="aviso">link de afiliado · preço pode mudar · #publi</p>
+    </div>
+    <div class="side">
+      <button type="button" data-acao="compartilhar" data-n="2"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg></span>Enviar</button>
+      <button type="button" data-acao="proximo"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>Próximo</button>
+    </div>
+  </article>
+  <article class="item" id="achado-1" data-n="1" aria-label="Achado número 1">
+    <img class="bg" src="https://down-br.img.susercontent.com/file/br-11134207-820m7-mt4m2bpslcskae" alt="" aria-hidden="true" loading="lazy">
+    <img class="foto" src="https://down-br.img.susercontent.com/file/br-11134207-820m7-mt4m2bpslcskae" alt="Legging Froog cintura alta, zero transparência, com bolso" loading="lazy">
+    <div class="copy">
+      <p class="num"><small>nº</small>1</p>
+      <h2>Legging Froog cintura alta, zero transparência, com bolso</h2>
+      <p class="preco"><small>a partir de</small> <b>R$ 49,99</b><s>R$ 139,99</s></p>
+      <p class="meta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg><span>4,9</span><span>· 10 mil+ vendidos</span></p>
+      <a class="btn" href="https://s.shopee.com.br/2LaUkpjkHv" rel="sponsored noopener" target="_blank">Ver na Shopee <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+      <p class="aviso">link de afiliado · preço pode mudar · #publi</p>
+    </div>
+    <div class="side">
+      <button type="button" data-acao="compartilhar" data-n="1"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg></span>Enviar</button>
+      <button type="button" data-acao="proximo"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>Próximo</button>
+    </div>
+  </article>
+  <section class="fim" aria-label="Fim da lista">
+    <strong>Por enquanto é isso.</strong>
+    <p>Todo vídeo novo vira um achado aqui, com o mesmo número da legenda.</p>
+    <p>Links de afiliado: posso ganhar comissão nas compras, sem custo extra pra você. #publi</p>
+    <a href="#topo">Voltar pro começo</a>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function () {
+  var feed = document.getElementById('feed');
+  var items = [].slice.call(document.querySelectorAll('.item'));
+  var pills = [].slice.call(document.querySelectorAll('.rail a'));
+  var toast = document.getElementById('toast');
+  function ir(n, suave) {
+    var el = document.getElementById('achado-' + n);
+    if (el) el.scrollIntoView({ behavior: suave ? 'smooth' : 'auto' });
+  }
+  function marca(n) {
+    pills.forEach(function (p) {
+      var on = p.dataset.n === String(n);
+      p.setAttribute('aria-current', on ? 'true' : 'false');
+      if (on) p.scrollIntoView({ block: 'nearest', inline: 'center' });
+    });
+  }
+  pills.forEach(function (p) {
+    p.addEventListener('click', function (e) { e.preventDefault(); ir(p.dataset.n, true); history.replaceState(null, '', '#' + p.dataset.n); });
+  });
+  document.querySelectorAll('a[href="#topo"]').forEach(function (a) {
+    a.addEventListener('click', function (e) { e.preventDefault(); feed.scrollTo({ top: 0, behavior: 'smooth' }); });
+  });
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) marca(e.target.dataset.n); });
+  }, { root: feed, threshold: 0.6 });
+  items.forEach(function (i) { io.observe(i); });
+  document.querySelectorAll('[data-acao="proximo"]').forEach(function (b) {
+    b.addEventListener('click', function () { feed.scrollBy({ top: feed.clientHeight, behavior: 'smooth' }); });
+  });
+  document.querySelectorAll('[data-acao="compartilhar"]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var url = location.href.split('#')[0] + '#' + b.dataset.n;
+      if (navigator.share) { navigator.share({ title: 'Achado nº ' + b.dataset.n, url: url }).catch(function () {}); return; }
+      function avisa(txt, ms) {
+        toast.textContent = txt; toast.classList.add('on');
+        setTimeout(function () { toast.classList.remove('on'); }, ms);
+      }
+      var falhou = function () { avisa('Não deu pra copiar. Copie o endereço na barra do navegador.', 3200); };
+      if (!navigator.clipboard) { history.replaceState(null, '', '#' + b.dataset.n); falhou(); return; }
+      navigator.clipboard.writeText(url).then(function () { avisa('Link do achado copiado', 1800); }, function () {
+        history.replaceState(null, '', '#' + b.dataset.n); falhou();
+      });
+    });
+  });
+  var h = location.hash.match(/(\d+)/);
+  if (h) ir(h[1], false);
+})();
+</script>
+</body>
+</html>
